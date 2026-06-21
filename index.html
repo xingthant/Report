@@ -1,348 +1,624 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>接待统计表</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reception Dashboard · Statistics & Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f4f7fc;
+            padding: 24px;
+            color: #1a2634;
+        }
 
-<style>
-body {
-    font-family: Arial, "Microsoft YaHei", sans-serif;
-    background: #eee;
-    padding: 10px;
-    margin: 0;
-}
+        .app-wrapper {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
 
-button {
-    padding: 8px 12px;
-    margin-right: 10px;
-    border: none;
-    color: #fff;
-    cursor: pointer;
-    border-radius: 4px;
-    font-weight: bold;
-}
+        /* ----- TOOLBAR (modern) ----- */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 28px;
+            align-items: center;
+            background: white;
+            padding: 14px 22px;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0, 20, 40, 0.06);
+            backdrop-filter: blur(2px);
+        }
 
-.add { background: #28a745; }
-.copy { background: #007bff; }
+        .toolbar .brand {
+            font-weight: 600;
+            font-size: 1.2rem;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #0b2b5c, #1b4a8b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-right: 16px;
+        }
 
-.table-container {
-    display: inline-block;
-    background: #fff;
-    padding: 4px;
-}
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-left: auto;
+        }
 
-table {
-    border-collapse: collapse;
-    background: #ffe600;
-    min-width: 1300px;
-}
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #f0f4fe;
+            color: #1a3c6e;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
 
-th, td {
-    border: 1px solid #5f5f5f;
-    text-align: center;
-    font-size: 13px;
-    height: 24px;
-}
+        .btn i {
+            font-style: normal;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
 
-thead tr.summary td {
-    background: #00a8e8;
-    color: red;
-    font-weight: bold;
-}
+        .btn-primary {
+            background: #1a4b8b;
+            color: white;
+            box-shadow: 0 4px 10px rgba(26, 75, 139, 0.25);
+        }
+        .btn-primary:hover {
+            background: #0f3a6e;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(26, 75, 139, 0.3);
+        }
 
-thead tr.header-labels td {
-    background: #00a8e8;
-    font-weight: bold;
-}
+        .btn-success {
+            background: #1f8b4c;
+            color: white;
+            box-shadow: 0 4px 10px rgba(31, 139, 76, 0.2);
+        }
+        .btn-success:hover {
+            background: #15733e;
+            transform: translateY(-2px);
+        }
 
-.rate {
-    color: red;
-    font-weight: bold;
-}
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #cdd9ed;
+        }
+        .btn-outline:hover {
+            background: #eaf0fa;
+            border-color: #8ba3cc;
+        }
 
-.rate-error {
-    color: red;
-    font-weight: bold;
-}
+        .btn-danger {
+            background: #c73b3b;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #a82e2e;
+            transform: scale(0.97);
+        }
 
-.pkg {
-    background: #ffe600;
-    font-size: 11px;
-    width: 55px;
-}
+        .btn-copy {
+            background: #2b5f8a;
+            color: white;
+        }
+        .btn-copy:hover {
+            background: #1e4a6e;
+            transform: scale(0.97);
+        }
 
-.member-cell {
-    width: 80px;
-}
+        /* ----- TABLE CARD ----- */
+        .table-card {
+            background: white;
+            border-radius: 24px;
+            padding: 6px 6px 6px 6px;
+            box-shadow: 0 16px 48px rgba(0, 20, 40, 0.08);
+            overflow-x: auto;
+            transition: all 0.15s;
+        }
 
-input {
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: transparent;
-    text-align: center;
-    font-size: 13px;
-    transition: all 0.12s ease;
-}
+        table {
+            border-collapse: collapse;
+            background: #fcf9e6;
+            width: 100%;
+            font-size: 0.8rem;
+            min-width: 1000px;
+            border-radius: 16px;
+            overflow: hidden;
+        }
 
-input:focus {
-    outline: 2px solid #00a8e8;
-    background: #fff;
-    transform: scale(1.05);
-    position: relative;
-    z-index: 2;
-}
+        th,
+        td {
+            border: 1px solid #c8c2a8;
+            text-align: center;
+            padding: 5px 4px;
+            vertical-align: middle;
+            min-width: 38px;
+        }
 
-.header-input{
-    width:100%;
-    border:none;
-    background:transparent;
-    text-align:center;
-    font-weight:bold;
-    font-size:14px;
-}
+        /* header / summary rows */
+        .summary-row td {
+            background: #1e3a6b;
+            color: white;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border-color: #2f4c7a;
+        }
+        .summary-row .accent-red {
+            color: #ffbaba;
+        }
 
-.date-input{
-    width:100%;
-    border:none;
-    background:transparent;
-    text-align:center;
-    font-size:13px;
-    font-weight:bold;
-}
-</style>
+        .header-labels td {
+            background: #dce5f5;
+            font-weight: 700;
+            color: #10223b;
+            border-color: #b2c2dd;
+            padding: 8px 4px;
+        }
+
+        .date-cell {
+            background: #f7e9a0 !important;
+            font-weight: 700;
+            min-width: 92px;
+            white-space: nowrap;
+            color: #1f2d44;
+        }
+
+        .pkg-tag {
+            background: #eae2c6;
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 0.3px;
+            color: #2e3f2e;
+            min-width: 60px;
+        }
+
+        .rate-cell {
+            font-weight: 700;
+            color: #b13b3b;
+            min-width: 70px;
+        }
+        .rate-error {
+            background: #ffe1e1;
+            color: #b00020;
+            font-weight: 700;
+        }
+
+        /* inputs */
+        input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 0.8rem;
+            padding: 2px 2px;
+            font-family: inherit;
+            transition: 0.1s ease;
+            outline: none;
+            min-width: 28px;
+            color: #142433;
+        }
+        input:focus {
+            background: #ffffff;
+            outline: 2px solid #2e6bb0;
+            border-radius: 4px;
+            transform: scale(1.02);
+            z-index: 5;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 40, 80, 0.15);
+        }
+
+        .header-input {
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: transparent;
+            border: none;
+            text-align: center;
+            width: 100%;
+            color: #0b1e38;
+            letter-spacing: 0.4px;
+        }
+
+        .date-display {
+            font-weight: 700;
+            background: transparent;
+            border: none;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #1b2b47;
+            padding: 2px 0;
+            width: 100%;
+            cursor: default;
+        }
+
+        .member-cell {
+            min-width: 38px;
+            padding: 2px 2px;
+        }
+
+        /* responsiveness */
+        @media screen and (max-width: 860px) {
+            body {
+                padding: 12px;
+            }
+            .toolbar {
+                padding: 12px 16px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-group {
+                margin-left: 0;
+                justify-content: center;
+            }
+            table {
+                font-size: 0.7rem;
+                min-width: 700px;
+            }
+            .date-cell {
+                min-width: 70px;
+            }
+            .pkg-tag {
+                min-width: 44px;
+                font-size: 0.6rem;
+            }
+            input {
+                font-size: 0.7rem;
+                padding: 1px 2px;
+                min-width: 22px;
+            }
+        }
+
+        /* small extra */
+        .badge-total {
+            background: #f0f6ff;
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1a3c6e;
+        }
+    </style>
 </head>
-
 <body>
 
-<div>
-    <button class="add" onclick="addDay()">➕ Add Day</button>
-    <button class="copy" onclick="copyShot()">📋 Copy Screenshot</button>
-</div>
+    <div class="app-wrapper">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <span class="brand">📊 Reception · Report</span>
+            <div class="btn-group">
+                <button class="btn btn-success" onclick="addDay()"><i>➕</i> Add Day</button>
+                <button class="btn btn-primary" onclick="generateMonthSequence()"><i>📅</i> This Month</button>
+                <button class="btn btn-outline" onclick="resetAll()"><i>🔄</i> Reset</button>
+                <button class="btn btn-copy" onclick="copyShot()"><i>📋</i> Copy Screenshot</button>
+            </div>
+        </div>
 
-<div id="area" class="table-container">
+        <!-- Table area -->
+        <div class="table-card" id="area">
+            <table>
+                <thead>
+                    <tr class="summary-row">
+                        <td>接待</td>
+                        <td id="t1">0</td>
+                        <td id="t2">0</td>
+                        <td id="t3">0</td>
+                        <td id="t4">0</td>
+                        <td id="t5" class="accent-red">0%</td>
+                        <td colspan="11" style="background:#1e3a6b; color:#ffd966; font-weight:700; letter-spacing:0.5px;">
+                            会员账号
+                        </td>
+                    </tr>
+                    <tr class="header-labels">
+                        <td>Date</td>
+                        <td>接待</td>
+                        <td>二存</td>
+                        <td>三存</td>
+                        <td>回访</td>
+                        <td>总三存率</td>
+                        <td colspan="11" style="padding:0; background:#dce5f5;">
+                            <input class="header-input" placeholder="Member accounts · 11 cols" value="300 | 500 | 1000">
+                        </td>
+                    </tr>
+                </thead>
+                <tbody id="tb"></tbody>
+            </table>
+        </div>
+        <div style="margin-top:18px; font-size:0.8rem; color:#3d5775; text-align:right; opacity:0.7;">
+            ⚡ auto-saved · click any cell to edit
+        </div>
+    </div>
 
-<table>
+    <script>
+        // =================== DATA LAYER ===================
+        let data = [];
+        const ACC = 11; // 11 member columns
 
-<thead>
-<tr class="summary">
-    <td style="width:90px;">总计</td>
-    <td id="t1">0</td>
-    <td id="t2">0</td>
-    <td id="t3">0</td>
-    <td id="t4">0</td>
-    <td id="t5">0%</td>
-    <td colspan="12">会员账号</td>
-</tr>
-
-<tr class="header-labels">
-    <td>日期</td>
-    <td>接待</td>
-    <td>二存</td>
-    <td>推维护</td>
-    <td>回访</td>
-    <td>总接待率</td>
-    <td colspan="11">
-        <input class="header-input" value="">
-    </td>
-</tr>
-</thead>
-
-<tbody id="tb"></tbody>
-
-</table>
-
-</div>
-
-<script>
-
-let data = [];
-const ACC = 11;
-
-/* ================= DATE ================= */
-function emptyDate(){
-    return "";
-}
-
-/* ================= SAVE / LOAD ================= */
-function save(){
-    localStorage.setItem("excel_final", JSON.stringify(data));
-}
-
-function load(){
-    let d = localStorage.getItem("excel_final");
-    data = d ? JSON.parse(d) : [];
-    if(!data.length) addDay();
-    render();
-}
-
-/* ================= ADD ROW ================= */
-function addDay(){
-    data.push({
-        date: "",
-        rec: "",
-        dep: "",
-        push: "",
-        back: "",
-        members:{
-            "300":Array(ACC).fill(""),
-            "500":Array(ACC).fill(""),
-            "1000":Array(ACC).fill("")
-        }
-    });
-    save();
-    render();
-}
-
-/* ================= RATE ================= */
-function rate(d){
-    if(!d.rec) return 0;
-    return ((+d.push + +d.back) / +d.rec) * 100;
-}
-
-/* ================= UPDATE DATE ================= */
-function updateDate(i, v){
-    data[i].date = v;
-    save();
-}
-
-/* ================= UPDATE FIELDS ================= */
-function u(i,k,v){
-    data[i][k] = v === "" ? "" : +v;
-    save();
-    updateRow(i);
-    summary();
-}
-
-function um(i,k,j,v){
-    data[i].members[k][j] = v;
-    save();
-}
-
-/* ================= RENDER ================= */
-function render(){
-
-    let tb = document.getElementById("tb");
-    tb.innerHTML = "";
-
-    data.forEach((d,i)=>{
-
-        let r1 = `<tr>
-
-        <td rowspan="3">
-            <input type="date" class="date-input"
-            value="${d.date}"
-            oninput="updateDate(${i},this.value)">
-        </td>
-
-        <td rowspan="3"><input value="${d.rec}" oninput="u(${i},'rec',this.value)"></td>
-        <td rowspan="3"><input value="${d.dep}" oninput="u(${i},'dep',this.value)"></td>
-        <td rowspan="3"><input value="${d.push}" oninput="u(${i},'push',this.value)"></td>
-        <td rowspan="3"><input value="${d.back}" oninput="u(${i},'back',this.value)"></td>
-
-        <td rowspan="3" id="rate-${i}" class="rate">
-        ${rate(d).toFixed(2)}%
-        </td>
-
-        <td class="pkg">300杀</td>`;
-
-        for(let j=0;j<ACC;j++){
-            r1 += `<td class="member-cell">
-            <input value="${d.members['300'][j]}"
-            oninput="um(${i},'300',${j},this.value)">
-            </td>`;
+        // ----- PERSISTENCE -----
+        function save() {
+            localStorage.setItem("reception_dashboard_v2", JSON.stringify(data));
         }
 
-        r1 += `</tr>`;
-
-        let r2 = `<tr><td class="pkg">500杀</td>`;
-        for(let j=0;j<ACC;j++){
-            r2 += `<td class="member-cell">
-            <input value="${d.members['500'][j]}"
-            oninput="um(${i},'500',${j},this.value)">
-            </td>`;
+        function load() {
+            const raw = localStorage.getItem("reception_dashboard_v2");
+            data = raw ? JSON.parse(raw) : [];
+            if (!data.length) {
+                generateMonthSequenceData();
+            } else {
+                // ensure members structure
+                data.forEach(row => {
+                    if (!row.members) {
+                        row.members = { "300": Array(ACC).fill(""), "500": Array(ACC).fill(""), "1000": Array(ACC).fill(
+                            "") };
+                    }
+                    ['300', '500', '1000'].forEach(pkg => {
+                        if (!row.members[pkg] || row.members[pkg].length < ACC) {
+                            row.members[pkg] = Array(ACC).fill("");
+                        }
+                    });
+                });
+                save();
+            }
+            render();
         }
-        r2 += `</tr>`;
 
-        let r3 = `<tr><td class="pkg">1000杀</td>`;
-        for(let j=0;j<ACC;j++){
-            r3 += `<td class="member-cell">
-            <input value="${d.members['1000'][j]}"
-            oninput="um(${i},'1000',${j},this.value)">
-            </td>`;
+        // ----- GENERATE MONTH -----
+        function generateMonthSequenceData() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const newData = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                newData.push({
+                    date: dateStr,
+                    rec: "",
+                    dep: "",
+                    push: "",
+                    back: "",
+                    members: {
+                        "300": Array(ACC).fill(""),
+                        "500": Array(ACC).fill(""),
+                        "1000": Array(ACC).fill("")
+                    }
+                });
+            }
+            data = newData;
+            save();
+            render();
         }
-        r3 += `</tr>`;
 
-        tb.innerHTML += r1 + r2 + r3;
-    });
-
-    summary();
-}
-
-/* ================= ROW RATE UPDATE ================= */
-function updateRow(i){
-    let d = data[i];
-    let el = document.getElementById("rate-"+i);
-
-    if(d.rec){
-        let r = ((+d.push + +d.back) / +d.rec) * 100;
-        el.innerText = r.toFixed(2) + "%";
-        el.className = "rate";
-    } else {
-        el.innerText = "#DIV/0!";
-        el.className = "rate-error";
-    }
-}
-
-/* ================= SUMMARY ================= */
-function summary(){
-
-    let r=0,p=0,pu=0,b=0;
-
-    data.forEach(d=>{
-        r+=+d.rec||0;
-        p+=+d.dep||0;
-        pu+=+d.push||0;
-        b+=+d.back||0;
-    });
-
-    document.getElementById("t1").innerText=r;
-    document.getElementById("t2").innerText=p;
-    document.getElementById("t3").innerText=pu;
-    document.getElementById("t4").innerText=b;
-
-    let rate = r ? ((pu+b)/r*100) : 0;
-    document.getElementById("t5").innerText = rate.toFixed(2)+"%";
-}
-
-/* ================= SCREENSHOT ================= */
-async function copyShot(){
-
-    let canvas = await html2canvas(document.getElementById("area"),{
-        scale:2,
-        backgroundColor:"#fff"
-    });
-
-    canvas.toBlob(async(blob)=>{
-        try{
-            await navigator.clipboard.write([
-                new ClipboardItem({ "image/png": blob })
-            ]);
-            alert("Copied ✔ Paste anywhere");
-        }catch(e){
-            let a=document.createElement("a");
-            a.download="table.png";
-            a.href=canvas.toDataURL();
-            a.click();
+        function generateMonthSequence() {
+            if (confirm("Generate full current month? (existing data will be replaced)")) {
+                generateMonthSequenceData();
+            }
         }
-    });
-}
 
-load();
+        // ----- RESET -----
+        function resetAll() {
+            if (confirm("⚠️ Reset all data to current month?")) {
+                generateMonthSequenceData();
+            }
+        }
 
-</script>
+        // ----- ADD DAY -----
+        function addDay() {
+            let lastDate = null;
+            if (data.length > 0 && data[data.length - 1].date) {
+                lastDate = new Date(data[data.length - 1].date);
+            }
+            let nextDate = new Date();
+            if (lastDate && !isNaN(lastDate)) {
+                nextDate = new Date(lastDate);
+                nextDate.setDate(nextDate.getDate() + 1);
+            }
+            const y = nextDate.getFullYear();
+            const m = String(nextDate.getMonth() + 1).padStart(2, '0');
+            const d = String(nextDate.getDate()).padStart(2, '0');
+            const dateStr = `${y}-${m}-${d}`;
+
+            data.push({
+                date: dateStr,
+                rec: "",
+                dep: "",
+                push: "",
+                back: "",
+                members: {
+                    "300": Array(ACC).fill(""),
+                    "500": Array(ACC).fill(""),
+                    "1000": Array(ACC).fill("")
+                }
+            });
+            save();
+            render();
+        }
+
+        // ----- HELPERS -----
+        function rate(d) {
+            if (!d.rec || d.rec == 0) return 0;
+            return ((+d.push + +d.back) / +d.rec) * 100;
+        }
+
+        // ----- UPDATE FUNCTIONS (bound to inputs) -----
+        function updateDate(i, v) {
+            data[i].date = v;
+            save();
+        }
+
+        function u(i, k, v) {
+            data[i][k] = v === "" ? "" : +v;
+            save();
+            updateRow(i);
+            summary();
+        }
+
+        function um(i, pkg, j, v) {
+            if (!data[i].members[pkg]) data[i].members[pkg] = Array(ACC).fill("");
+            data[i].members[pkg][j] = v;
+            save();
+        }
+
+        // ----- RENDER (FIXED - no duplicate labels) -----
+        function render() {
+            const tb = document.getElementById("tb");
+            tb.innerHTML = "";
+
+            // Deduplicate data by date to prevent duplicate entries
+            const uniqueData = [];
+            const seenDates = new Set();
+            data.forEach(d => {
+                if (d.date && !seenDates.has(d.date)) {
+                    seenDates.add(d.date);
+                    uniqueData.push(d);
+                }
+            });
+
+            uniqueData.forEach((d, i) => {
+                const dateDisplay = d.date || '';
+
+                // row 1 : 300
+                let r1 = `<tr>
+                    <td rowspan="3" class="date-cell" style="background:#f7e9a0 !important;">
+                        <span class="date-display">${dateDisplay}</span>
+                    </td>
+                    <td rowspan="3"><input value="${d.rec}" oninput="u(${i},'rec',this.value)"></td>
+                    <td rowspan="3"><input value="${d.dep}" oninput="u(${i},'dep',this.value)"></td>
+                    <td rowspan="3"><input value="${d.push}" oninput="u(${i},'push',this.value)"></td>
+                    <td rowspan="3"><input value="${d.back}" oninput="u(${i},'back',this.value)"></td>
+                    <td rowspan="3" id="rate-${i}" class="rate-cell">${rate(d).toFixed(2)}%</td>
+                    <td class="pkg-tag">300杀</td>`;
+
+                for (let j = 0; j < ACC; j++) {
+                    const val = d.members['300'] && d.members['300'][j] !== undefined ? d.members['300'][j] : "";
+                    r1 += `<td class="member-cell"><input value="${val}" oninput="um(${i},'300',${j},this.value)"></td>`;
+                }
+                r1 += `</tr>`;
+
+                // row 2 : 500
+                let r2 = `<tr><td class="pkg-tag">500杀</td>`;
+                for (let j = 0; j < ACC; j++) {
+                    const val = d.members['500'] && d.members['500'][j] !== undefined ? d.members['500'][j] : "";
+                    r2 += `<td class="member-cell"><input value="${val}" oninput="um(${i},'500',${j},this.value)"></td>`;
+                }
+                r2 += `</tr>`;
+
+                // row 3 : 1000
+                let r3 = `<tr><td class="pkg-tag">1000杀</td>`;
+                for (let j = 0; j < ACC; j++) {
+                    const val = d.members['1000'] && d.members['1000'][j] !== undefined ? d.members['1000'][j] : "";
+                    r3 += `<td class="member-cell"><input value="${val}" oninput="um(${i},'1000',${j},this.value)"></td>`;
+                }
+                r3 += `</tr>`;
+
+                tb.innerHTML += r1 + r2 + r3;
+            });
+
+            summary();
+        }
+
+        // ----- UPDATE SINGLE ROW (rate only) -----
+        function updateRow(i) {
+            const d = data[i];
+            const el = document.getElementById("rate-" + i);
+            if (!el) return;
+            if (d.rec && d.rec > 0) {
+                const r = ((+d.push + +d.back) / +d.rec) * 100;
+                el.innerText = r.toFixed(2) + "%";
+                el.className = "rate-cell";
+            } else {
+                el.innerText = "—";
+                el.className = "rate-error";
+            }
+        }
+
+        // ----- SUMMARY -----
+        function summary() {
+            let r = 0,
+                dep = 0,
+                pu = 0,
+                b = 0;
+            data.forEach(d => {
+                r += +d.rec || 0;
+                dep += +d.dep || 0;
+                pu += +d.push || 0;
+                b += +d.back || 0;
+            });
+
+            document.getElementById("t1").innerText = r;
+            document.getElementById("t2").innerText = dep;
+            document.getElementById("t3").innerText = pu;
+            document.getElementById("t4").innerText = b;
+
+            const rateVal = r ? ((pu + b) / r * 100) : 0;
+            document.getElementById("t5").innerText = rateVal.toFixed(2) + "%";
+        }
+
+        // ================= SCREENSHOT (high-res) =================
+        async function copyShot() {
+            const container = document.getElementById("area");
+            try {
+                const canvas = await html2canvas(container, {
+                    scale: 3,
+                    backgroundColor: "#ffffff",
+                    useCORS: true,
+                    allowTaint: true,
+                    logging: false,
+                    width: container.scrollWidth,
+                    height: container.scrollHeight,
+                    windowWidth: container.scrollWidth,
+                    windowHeight: container.scrollHeight
+                });
+
+                canvas.toBlob(async (blob) => {
+                    if (!blob) {
+                        alert("Screenshot generation failed.");
+                        return;
+                    }
+                    try {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ "image/png": blob })
+                        ]);
+                        alert("✅ High-resolution screenshot copied to clipboard! (Ctrl+V)");
+                    } catch (clipError) {
+                        // fallback: download
+                        const link = document.createElement("a");
+                        link.download = "Reception_Report.png";
+                        link.href = canvas.toDataURL("image/png");
+                        link.click();
+                        alert("⚠️ Copy failed, but image downloaded. You can share the file.");
+                    }
+                }, "image/png");
+            } catch (error) {
+                alert("Screenshot error: " + error.message);
+            }
+        }
+
+        // ================= INIT =================
+        load();
+    </script>
 
 </body>
 </html>
