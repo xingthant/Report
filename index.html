@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>接待统计表</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, "Microsoft YaHei", sans-serif;
+    background: #eee;
+    padding: 10px;
+    margin: 0;
+}
+
+button {
+    padding: 8px 12px;
+    margin-right: 10px;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.add { background: #28a745; }
+.copy { background: #007bff; }
+
+.table-container {
+    display: inline-block;
+    background: #fff;
+    padding: 4px;
+}
+
+table {
+    border-collapse: collapse;
+    background: #ffe600;
+    min-width: 1300px;
+}
+
+th, td {
+    border: 1px solid #5f5f5f;
+    text-align: center;
+    font-size: 13px;
+    height: 24px;
+}
+
+thead tr.summary td {
+    background: #00a8e8;
+    color: red;
+    font-weight: bold;
+}
+
+thead tr.header-labels td {
+    background: #00a8e8;
+    font-weight: bold;
+}
+
+.rate {
+    color: red;
+    font-weight: bold;
+}
+
+.rate-error {
+    color: red;
+    font-weight: bold;
+}
+
+.pkg {
+    background: #ffe600;
+    font-size: 11px;
+    width: 55px;
+}
+
+.member-cell {
+    width: 80px;
+}
+
+input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-size: 13px;
+    transition: all 0.12s ease;
+}
+
+input:focus {
+    outline: 2px solid #00a8e8;
+    background: #fff;
+    transform: scale(1.05);
+    position: relative;
+    z-index: 2;
+}
+
+.header-input{
+    width:100%;
+    border:none;
+    background:transparent;
+    text-align:center;
+    font-weight:bold;
+    font-size:14px;
+}
+
+.date-input{
+    width:100%;
+    border:none;
+    background:transparent;
+    text-align:center;
+    font-size:13px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div>
+    <button class="add" onclick="addDay()">➕ Add Day</button>
+    <button class="copy" onclick="copyShot()">📋 Copy Screenshot</button>
+</div>
+
+<div id="area" class="table-container">
+
+<table>
+
+<thead>
+<tr class="summary">
+    <td style="width:90px;">总计</td>
+    <td id="t1">0</td>
+    <td id="t2">0</td>
+    <td id="t3">0</td>
+    <td id="t4">0</td>
+    <td id="t5">0%</td>
+    <td colspan="12">会员账号</td>
+</tr>
+
+<tr class="header-labels">
+    <td>日期</td>
+    <td>接待</td>
+    <td>二存</td>
+    <td>推维护</td>
+    <td>回访</td>
+    <td>总接待率</td>
+    <td colspan="11">
+        <input class="header-input" value="">
+    </td>
+</tr>
+</thead>
+
+<tbody id="tb"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let data = [];
+const ACC = 11;
+
+/* ================= DATE ================= */
+function emptyDate(){
+    return "";
+}
+
+/* ================= SAVE / LOAD ================= */
+function save(){
+    localStorage.setItem("excel_final", JSON.stringify(data));
+}
+
+function load(){
+    let d = localStorage.getItem("excel_final");
+    data = d ? JSON.parse(d) : [];
+    if(!data.length) addDay();
+    render();
+}
+
+/* ================= ADD ROW ================= */
+function addDay(){
+    data.push({
+        date: "",
+        rec: "",
+        dep: "",
+        push: "",
+        back: "",
+        members:{
+            "300":Array(ACC).fill(""),
+            "500":Array(ACC).fill(""),
+            "1000":Array(ACC).fill("")
+        }
+    });
+    save();
+    render();
+}
+
+/* ================= RATE ================= */
+function rate(d){
+    if(!d.rec) return 0;
+    return ((+d.push + +d.back) / +d.rec) * 100;
+}
+
+/* ================= UPDATE DATE ================= */
+function updateDate(i, v){
+    data[i].date = v;
+    save();
+}
+
+/* ================= UPDATE FIELDS ================= */
+function u(i,k,v){
+    data[i][k] = v === "" ? "" : +v;
+    save();
+    updateRow(i);
+    summary();
+}
+
+function um(i,k,j,v){
+    data[i].members[k][j] = v;
+    save();
+}
+
+/* ================= RENDER ================= */
+function render(){
+
+    let tb = document.getElementById("tb");
+    tb.innerHTML = "";
+
+    data.forEach((d,i)=>{
+
+        let r1 = `<tr>
+
+        <td rowspan="3">
+            <input type="date" class="date-input"
+            value="${d.date}"
+            oninput="updateDate(${i},this.value)">
+        </td>
+
+        <td rowspan="3"><input value="${d.rec}" oninput="u(${i},'rec',this.value)"></td>
+        <td rowspan="3"><input value="${d.dep}" oninput="u(${i},'dep',this.value)"></td>
+        <td rowspan="3"><input value="${d.push}" oninput="u(${i},'push',this.value)"></td>
+        <td rowspan="3"><input value="${d.back}" oninput="u(${i},'back',this.value)"></td>
+
+        <td rowspan="3" id="rate-${i}" class="rate">
+        ${rate(d).toFixed(2)}%
+        </td>
+
+        <td class="pkg">300杀</td>`;
+
+        for(let j=0;j<ACC;j++){
+            r1 += `<td class="member-cell">
+            <input value="${d.members['300'][j]}"
+            oninput="um(${i},'300',${j},this.value)">
+            </td>`;
+        }
+
+        r1 += `</tr>`;
+
+        let r2 = `<tr><td class="pkg">500杀</td>`;
+        for(let j=0;j<ACC;j++){
+            r2 += `<td class="member-cell">
+            <input value="${d.members['500'][j]}"
+            oninput="um(${i},'500',${j},this.value)">
+            </td>`;
+        }
+        r2 += `</tr>`;
+
+        let r3 = `<tr><td class="pkg">1000杀</td>`;
+        for(let j=0;j<ACC;j++){
+            r3 += `<td class="member-cell">
+            <input value="${d.members['1000'][j]}"
+            oninput="um(${i},'1000',${j},this.value)">
+            </td>`;
+        }
+        r3 += `</tr>`;
+
+        tb.innerHTML += r1 + r2 + r3;
+    });
+
+    summary();
+}
+
+/* ================= ROW RATE UPDATE ================= */
+function updateRow(i){
+    let d = data[i];
+    let el = document.getElementById("rate-"+i);
+
+    if(d.rec){
+        let r = ((+d.push + +d.back) / +d.rec) * 100;
+        el.innerText = r.toFixed(2) + "%";
+        el.className = "rate";
+    } else {
+        el.innerText = "#DIV/0!";
+        el.className = "rate-error";
+    }
+}
+
+/* ================= SUMMARY ================= */
+function summary(){
+
+    let r=0,p=0,pu=0,b=0;
+
+    data.forEach(d=>{
+        r+=+d.rec||0;
+        p+=+d.dep||0;
+        pu+=+d.push||0;
+        b+=+d.back||0;
+    });
+
+    document.getElementById("t1").innerText=r;
+    document.getElementById("t2").innerText=p;
+    document.getElementById("t3").innerText=pu;
+    document.getElementById("t4").innerText=b;
+
+    let rate = r ? ((pu+b)/r*100) : 0;
+    document.getElementById("t5").innerText = rate.toFixed(2)+"%";
+}
+
+/* ================= SCREENSHOT ================= */
+async function copyShot(){
+
+    let canvas = await html2canvas(document.getElementById("area"),{
+        scale:2,
+        backgroundColor:"#fff"
+    });
+
+    canvas.toBlob(async(blob)=>{
+        try{
+            await navigator.clipboard.write([
+                new ClipboardItem({ "image/png": blob })
+            ]);
+            alert("Copied ✔ Paste anywhere");
+        }catch(e){
+            let a=document.createElement("a");
+            a.download="table.png";
+            a.href=canvas.toDataURL();
+            a.click();
+        }
+    });
+}
+
+load();
+
+</script>
+
+</body>
+</html>
